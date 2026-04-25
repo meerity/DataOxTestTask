@@ -10,7 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -23,17 +25,21 @@ public class GoogleSheetsService {
 
     @Value("${google.sheets.spreadsheet-id}")
     private String spreadsheetId;
+    @Value("${google.credentials.json}")
+    private String googleCredentialsJson;
 
     private static final String APPLICATION_NAME = "TechJobs Parser";
     private static final GsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
 
     public void logParsingStats(LocalDateTime startTime, LocalDateTime endTime, int parsedCount) {
         try {
-            InputStream in = getClass().getResourceAsStream("/google-credentials.json");
-            if (in == null) {
-                log.error("File google-credentials.json not found");
+
+            if (googleCredentialsJson == null || googleCredentialsJson.isBlank()) {
+                log.error("Google credentials environment variable is missing.");
                 return;
             }
+
+            InputStream in = new ByteArrayInputStream(googleCredentialsJson.getBytes(StandardCharsets.UTF_8));
 
             GoogleCredential credential = GoogleCredential.fromStream(in)
                     .createScoped(Collections.singleton(SheetsScopes.SPREADSHEETS));
