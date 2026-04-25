@@ -20,3 +20,6 @@ The API documentation is auto-generated via Springdoc OpenAPI and is available a
 The primary endpoint `GET /api/vacancies` supports a `location` query parameter.
 * **Behavior:** The search performs a case-insensitive `LIKE %location%` query against the concatenated location string.
 * **Example:** Passing `?location=remote` will return all vacancies containing the word "remote" in any of their defined geographic locations.
+
+### Execution Statistics in Google Sheets
+**Link:** [Parsing Statistics Audit](https://docs.google.com/spreadsheets/d/1IFMB9J9dNZmQ1TRIvlgqvM7IkpjgtVhLPKggHh-JNZk/edit?usp=sharing)
