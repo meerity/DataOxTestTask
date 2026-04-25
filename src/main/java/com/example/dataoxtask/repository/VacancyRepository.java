@@ -1,6 +1,7 @@
 package com.example.dataoxtask.repository;
 
 import com.example.dataoxtask.model.Vacancy;
+import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,4 +20,8 @@ public interface VacancyRepository extends JpaRepository<Vacancy, Long> {
     @Transactional
     @Query("UPDATE Vacancy v SET v.isActive = false WHERE v.externalId NOT IN :activeIds")
     void deactivateMissingVacancies(@Param("activeIds") List<String> activeIds);
+
+    Page<Vacancy> findByIsActiveTrue(org.springframework.data.domain.Pageable pageable);
+
+    Page<Vacancy> findByIsActiveTrueAndLocationContainingIgnoreCase(String location, org.springframework.data.domain.Pageable pageable);
 }

@@ -37,41 +37,62 @@ public class ParserService {
 
     @Scheduled(fixedDelay = 3600000)
     public void syncVacancies() {
-        log.info("Start syncing vacancies...");
+        log.info("Starting full parsing of all vacancy pages...");
         LocalDateTime startTime = LocalDateTime.now();
         long startMillis = System.currentTimeMillis();
 
+        List<GetroJob> allJobs = new ArrayList<>();
+        int page = 0;
+        boolean hasMorePages = true;
+
         try {
-            String jsonPayload = "{\"hitsPerPage\": 100, \"page\": 0, \"filters\": {\"q\": \"\"}, \"query\": \"\"}";
-            RequestBody body = RequestBody.create(jsonPayload, MediaType.parse("application/json; charset=utf-8"));
+            while (hasMorePages) {
+                String jsonPayload = String.format(
+                        "{\"hitsPerPage\": 100, \"page\": %d, \"filters\": {\"q\": \"\"}, \"query\": \"\"}",
+                        page
+                );
 
-            Request request = new Request.Builder()
-                    .url(apiUrl)
-                    .post(body)
-                    .header("Accept", "application/json")
-                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36")
-                    .header("Origin", "https://jobs.techstars.com")
-                    .header("Referer", "https://jobs.techstars.com/jobs")
-                    .build();
+                RequestBody body = RequestBody.create(jsonPayload, MediaType.parse("application/json; charset=utf-8"));
 
-            try (Response response = httpClient.newCall(request).execute()) {
-                if (!response.isSuccessful() || response.body() == null) {
-                    log.error("API error: {}", response.code());
-                    return;
+                Request request = new Request.Builder()
+                        .url(apiUrl)
+                        .post(body)
+                        .header("Accept", "application/json")
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36")
+                        .header("Origin", "https://jobs.techstars.com")
+                        .header("Referer", "https://jobs.techstars.com/jobs")
+                        .build();
+
+                try (Response response = httpClient.newCall(request).execute()) {
+                    if (!response.isSuccessful() || response.body() == null) {
+                        log.error("API error on page {}: {}", page, response.code());
+                        break;
+                    }
+
+                    String responseBody = response.body().string();
+                    List<GetroJob> pageJobs = parseJsonToJobs(responseBody);
+
+                    if (pageJobs.isEmpty()) {
+                        hasMorePages = false;
+                    } else {
+                        allJobs.addAll(pageJobs);
+                        log.info("Page {} parsed. Received {} vacancies.", page, pageJobs.size());
+                        page++;
+                    }
                 }
-
-                String responseBody = response.body().string();
-                List<GetroJob> jobs = parseJsonToJobs(responseBody);
-
-                processJobsMultithreaded(jobs);
-
-                log.info("Parsing completed! Got {} vacancies in {} ms",
-                        jobs.size(), (System.currentTimeMillis() - startMillis));
-
-                googleSheetsService.logParsingStats(startTime, LocalDateTime.now(), jobs.size());
             }
+
+            if (!allJobs.isEmpty()) {
+                processJobsMultithreaded(allJobs);
+            }
+
+            log.info("Parsing completed. Total processed {} vacancies in {} ms",
+                    allJobs.size(), (System.currentTimeMillis() - startMillis));
+
+            googleSheetsService.logParsingStats(startTime, LocalDateTime.now(), allJobs.size());
+
         } catch (Exception e) {
-            log.error("Critical exception on parsing", e);
+            log.error("Critical error during parsing", e);
         }
     }
 
@@ -146,7 +167,7 @@ public class ParserService {
         vacancy.setCompanyName(job.getOrganizationName());
 
         if (job.getLocations() != null && !job.getLocations().isEmpty()) {
-            vacancy.setLocation(job.getLocations().get(0));
+            vacancy.setLocation(String.join(", ", job.getLocations()));
         }
 
         if (job.getSkills() != null) {

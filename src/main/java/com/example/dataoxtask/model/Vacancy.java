@@ -19,12 +19,13 @@ public class Vacancy {
     @Column(name = "external_id", unique = true, nullable = false)
     private String externalId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 1000)
     private String title;
 
     @Column(name = "company_name", nullable = false)
     private String companyName;
 
+    @Column(length = 1000)
     private String location;
 
     @Column(name = "job_link", nullable = false, length = 512)
