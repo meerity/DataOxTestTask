@@ -23,3 +23,5 @@ The primary endpoint `GET /api/vacancies` supports a `location` query parameter.
 
 ### Execution Statistics in Google Sheets
 **Link:** [Parsing Statistics Audit](https://docs.google.com/spreadsheets/d/1IFMB9J9dNZmQ1TRIvlgqvM7IkpjgtVhLPKggHh-JNZk/edit?usp=sharing)
+
+### Dump can be found in vacancies.csv
